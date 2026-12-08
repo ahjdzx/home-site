@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ahjdzx — 桌面工具与端侧 AI</title>
+<meta name="description" content="ahjdzx，桌面工具与端侧 AI。写 Rust 和 TypeScript。作品：Rind — 可解释、可撤销的 macOS 卸载工具；RepoFind — 纯本地语义搜索；三个会自己下完整盘的 3D 棋类项目。">
+<meta property="og:title" content="ahjdzx — 桌面工具与端侧 AI">
+<meta property="og:description" content="Rind：可解释、可撤销的 macOS 卸载工具（Rust + GPUI）· RepoFind：纯本地语义搜索 · 三个会自己下完整盘的 3D 棋类项目">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ahjdzx.men/">
+<meta name="theme-color" content="#0a0b0d">
+<style>
+  :root{
+    /* surfaces */
+    --ink:#0a0b0d;
+    --ink-2:#0e1013;
+    --rule:#20242b;
+    --rule-soft:#181c22;
+    /* type */
+    --fg:#e8eaed;
+    --fg-dim:#9aa3ad;      /* 7.7:1 on ink */
+    --fg-faint:#767f8a;    /* 5.1:1 on ink — 仍达标 */
+    /* accent: used as a point, not a wash */
+    --accent:#f0c419;      /* 11.8:1 on ink */
+    --accent-dim:#8a7220;
+    --radius:3px;
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{max-width:100%;overflow-x:hidden}
+  h1,h2,p,span,div{overflow-wrap:anywhere}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--ink);
+    color:var(--fg);
+    font:400 16.5px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    /* the parts you didn't draw still carry the design */
+    accent-color:var(--accent);
+  }
+  ::selection{background:var(--accent);color:var(--ink)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+  a{color:inherit;text-decoration:none}
+  .shell{max-width:860px;margin:0 auto;padding:0 28px}
+  @media(max-width:520px){
+    .shell{padding:0 20px}
+    .work{grid-template-columns:34px 1fr;gap:0 12px}
+    .work h2{flex-direction:column;gap:5px;align-items:flex-start}
+    .work h2 .meta{font-size:12px}
+    .masthead{gap:14px}
+    .mark{font-size:26px;margin-top:3px}
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead{padding:76px 0 0;display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap}
+  .mark{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:31px;font-weight:500;line-height:1;letter-spacing:-.06em;
+    color:var(--accent);flex:none;margin-top:6px;
+    /* letter-spacing pulls the underscore under the bracket */
+  }
+  .ident{flex:1;min-width:240px}
+  .ident h1{
+    font-size:clamp(30px,4.4vw,44px);line-height:1.1;letter-spacing:-.035em;
+    font-weight:700;
+  }
+  .ident p{
+    margin-top:14px;color:var(--fg-dim);font-size:clamp(15.5px,1.7vw,17px);
+    max-width:56ch;
+  }
+
+  /* ---------- rules ---------- */
+  .rule{height:1px;background:var(--rule);margin:0}
+  .rule.soft{background:var(--rule-soft)}
+
+  /* ---------- the index: numbered works list ---------- */
+  .index{padding:0}
+  .work{
+    display:grid;
+    grid-template-columns:52px 1fr;
+    gap:0 20px;
+    padding:34px 0 30px;
+    border-top:1px solid var(--rule);
+    position:relative;
+    transition:background .35s var(--ease);
+  }
+  .work:first-of-type{border-top:0;padding-top:38px}
+  .work::after{
+    content:"";position:absolute;inset:0 -14px;border-radius:var(--radius);
+    background:var(--ink-2);opacity:0;transition:opacity .35s var(--ease);z-index:-1;
+  }
+  .work:hover::after{opacity:1}
+  .num{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;line-height:2.4;color:var(--fg-faint);
+    letter-spacing:.02em;flex:none;
+    transition:color .3s var(--ease);
+  }
+  .work:hover .num{color:var(--accent)}
+  .work h2{
+    font-size:clamp(20px,2.6vw,25px);line-height:1.3;letter-spacing:-.022em;
+    font-weight:650;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  }
+  .work h2 .meta{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;font-weight:400;letter-spacing:.01em;
+    color:var(--fg-faint);white-space:normal;overflow-wrap:anywhere;
+  }
+  .work .desc{
+    margin-top:11px;color:var(--fg-dim);font-size:15.5px;line-height:1.72;
+    max-width:64ch;
+  }
+  .work .desc strong{color:var(--fg);font-weight:600}
+  .work .stack{
+    margin-top:14px;display:flex;gap:0;flex-wrap:wrap;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12.5px;color:var(--fg-faint);
+  }
+  .work .stack span:not(:last-child)::after{content:" · ";color:var(--accent-dim);margin:0 1px}
+  .work .go{
+    margin-top:16px;display:inline-flex;align-items:center;gap:7px;
+    font-size:14px;color:var(--fg-dim);
+    border-bottom:1px solid var(--rule);padding-bottom:2px;
+    transition:color .25s var(--ease),border-color .25s var(--ease);
+  }
+  .work .go:hover,.work:hover .go{color:var(--accent);border-color:var(--accent)}
+  .work .go .arrow{transition:transform .3s var(--ease);display:inline-block}
+  .work:hover .go .arrow{transform:translateX(3px)}
+
+  /* ---------- prose sections ---------- */
+  .band{padding:52px 0}
+  .band h2{
+    font-size:clamp(18px,2.2vw,21px);font-weight:650;letter-spacing:-.015em;
+  }
+  .band h2 + p, .band h2 + .body{margin-top:16px}
+  .body{color:var(--fg-dim);font-size:15.5px;max-width:64ch}
+  .body strong{color:var(--fg);font-weight:600}
+
+  /* stack list — a comma line, not chips */
+  .stackline{
+    margin-top:18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13.5px;line-height:2.1;color:var(--fg-faint);
+  }
+  .stackline b{color:var(--fg-dim);font-weight:400}
+  .stackline i{color:var(--accent-dim);font-style:normal;margin:0 6px}
+
+  /* ---------- contact ---------- */
+  .contact{padding:52px 0 20px;border-top:1px solid var(--rule)}
+  .contact h2{font-size:clamp(19px,2.4vw,23px);font-weight:650;letter-spacing:-.018em}
+  .contact p{margin-top:14px;color:var(--fg-dim);font-size:15.5px;max-width:58ch}
+  .reach{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:26px}
+  .reach a{
+    display:inline-flex;align-items:baseline;gap:9px;
+    font-size:15px;color:var(--fg);
+    border-bottom:1px solid var(--rule);padding-bottom:4px;
+    transition:border-color .25s var(--ease),color .25s var(--ease);
+  }
+  .reach a:hover{border-color:var(--accent);color:var(--accent)}
+  .reach a .k{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;color:var(--fg-faint);text-transform:uppercase;letter-spacing:.08em;
+  }
+
+  /* ---------- colophon ---------- */
+  .colophon{
+    margin-top:64px;padding:26px 0 60px;border-top:1px solid var(--rule);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    font-size:13px;color:var(--fg-faint);
+  }
+  .colophon a{color:var(--fg-faint);border-bottom:1px solid transparent;transition:.2s}
+  .colophon a:hover{color:var(--fg-dim);border-color:var(--rule)}
+  .colophon .set{display:flex;gap:18px;flex-wrap:wrap}
+
+  /* no entrance animation: content is visible from first paint.
+     the authored motion lives in the hover/focus transitions above. */
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <header class="masthead">
+    <span class="mark" aria-hidden="true">&gt;_</span>
+    <div class="ident">
+      <h1>桌面工具与端侧 AI</h1>
+      <p>
+        写 Rust 和 TypeScript，也写 Go 和 Python。
+        做的东西有个共同点：不联网——模型跑在你本机，数据不出你的电脑。
+      </p>
+    </div>
+  </header>
+
+  <main class="index" style="margin-top:52px">
+
+    <article class="work">
+      <div class="num">01</div>
+      <div>
+        <h2>Rind <span class="meta">macOS · Rust + GPUI · 20 ★</span></h2>
+        <p class="desc">
+          卸载 Mac 应用时，把它留下的每个文件都清掉——并且告诉你
+          <strong>每个文件为什么属于这个应用</strong>、<strong>这件事有多确定</strong>。
+          文件一律进废纸篓，历史里一键还原。
+        </p>
+        <div class="stack"><span>Rust</span><span>GPUI</span><span>GPL-3.0</span><span>开源</span></div>
+        <a class="go" href="https://rind.ahjdzx.men" target="_blank" rel="noopener">
+          rind.ahjdzx.men <span class="arrow">→</span>
+        </a>
+      </div>
+    </article>
+
+    <article class="work">
+      <div class="num">02</div>
+      <div>
+        <h2>RepoFind <span class="meta">桌面 · TypeScript</span></h2>
+        <p class="desc">
+          克隆了几百个仓库，忘了哪个是哪个。用大白话描述你要的东西，它在你本机做语义检索找出来——
+          <strong>模型跑在本地，不上传任何数据</strong>，断网也能用。
+        </p>
+        <div class="stack"><span>TypeScript</span><span>本地 embedding</span><span>混合排序</span><span>跨平台</span></div>
+        <a class="go" href="https://github.com/ahjdzx/repofind" target="_blank" rel="noopener">
+          github.com/ahjdzx/repofind <span class="arrow">→</span>
+        </a>
+      </div>
+    </article>
+
+    <article class="work">
+      <div class="num">03</div>
+      <div>
+        <h2>楚河汉界 <span class="meta">3D 象棋 · JavaScript + Three.js</span></h2>
+        <p class="desc">
+          一张低矮漆木桌上的真棋盘，两支军队自己下完一整盘中国象棋，带自动导播镜头。
+          规则引擎、AI、演出、渲染严格分层，随便接管一方也能亲手下。
+        </p>
+        <div class="stack"><span>JavaScript</span><span>Three.js</span><span>纯逻辑引擎</span><span>AI</span></div>
+        <a class="go" href="https://chuhe-hanjie.ahjdzx.men" target="_blank" rel="noopener">
+          chuhe-hanjie.ahjdzx.men <span class="arrow">→</span>
+        </a>
+      </div>
+    </article>
+
+    <article class="work">
+      <div class="num">04</div>
+      <div>
+        <h2>围起来 · 沙场点兵 <span class="meta">3D 围棋 / 军棋</span></h2>
+        <p class="desc">
+          同一套做法的另外两个。军棋默认下<strong>暗棋</strong>——两边的电脑都看不见对方兵种，
+          只能靠交战结果推理，<strong>从结构上就偷看不了</strong>。演出层只读走法记录，从不写回对局。
+        </p>
+        <div class="stack"><span>JavaScript</span><span>Three.js</span><span>可复现对局</span><span>信息不完全</span></div>
+        <a class="go" href="https://github.com/ahjdzx/weiqi" target="_blank" rel="noopener">
+          github.com/ahjdzx/weiqi <span class="arrow">→</span>
+        </a>
+      </div>
+    </article>
+
+  </main>
+
+  <section class="band">
+    <h2>为什么都是本地优先</h2>
+    <p class="body">
+      不是审美偏好。工具应该在你机器上把活干完，而不是把你的文件先传到别人的服务器上再决定要不要帮你。
+      Rind 判断文件归属用的是本地读到的 bundle id、签名团队和安装器收据；
+      RepoFind 的 embedding 模型下到本机之后就不再联网。棋类那三个更简单——它们本来就不需要网络。
+    </p>
+  </section>
+
+  <section class="band">
+    <h2>手上有什么</h2>
+    <p class="stackline">
+      <b>语言</b><i>/</i>Rust · TypeScript · JavaScript · Go · Python<br>
+      <b>方向</b><i>/</i>桌面应用 · 端侧推理 · 规则引擎与搜索 · 容器部署<br>
+      <b>更早</b><i>/</i>Go 模块（trie、gRPC 连接池）· k8s 与 ELK · LLM 推理链路
+    </p>
+  </section>
+
+  <section class="contact">
+    <h2>聊点什么</h2>
+    <p>
+      邮件回得最快。Rind 用出问题也直接说——告诉我它把哪个文件判错了，那是我最想知道的。
+    </p>
+    <div class="reach">
+      <a href="mailto:hi@ahjdzx.men"><span class="k">mail</span>hi@ahjdzx.men</a>
+      <a href="https://github.com/ahjdzx" target="_blank" rel="noopener"><span class="k">code</span>github.com/ahjdzx</a>
+      <a href="https://github.com/ahjdzx/rind/issues" target="_blank" rel="noopener"><span class="k">issues</span>Rind 反馈</a>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <div>© 2026 ahjdzx.men</div>
+    <div class="set">
+      <a href="https://rind.ahjdzx.men">Rind</a>
+      <a href="https://chuhe-hanjie.ahjdzx.men">楚河汉界</a>
+      <a href="https://github.com/ahjdzx">GitHub</a>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>
