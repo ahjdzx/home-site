@@ -39,13 +39,8 @@ npx vercel@latest deploy --prod
 - **Zero external resources.** 没有字体、脚本、分析工具。全部系统字体。
 - **正文对比度 ≥ 4.5:1。** 改颜色前先算，别凭感觉。
 
-改完跑一下检测：
-
-```sh
-~/.config/alma/skills/impeccable/scripts/impeccable detect --json index.html
-```
-
-现在报 0 个问题，保持住。
+改完用设计检测工具跑一遍：对比度、无障碍层级、模板化写法这几类。
+当前是 0 个问题，保持住。
 
 ## 页面上的信息必须可核实
 
